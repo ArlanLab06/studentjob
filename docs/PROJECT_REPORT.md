@@ -14,7 +14,7 @@ The Bureau of National Statistics counted 678,100 higher education students at t
 
 React and TypeScript render the landing page, searchable catalogue, dedicated vacancy routes, CV, confirmation, and application dashboard. Vite builds a static bundle. Tailwind provides base styling and tokens, while responsive CSS and Lucide icons support the interface. React Router uses URL fragments and Vite uses the `/studentjob/` base. Fonts and images are bundled with the application.
 
-The catalogue is typed local sample data. Monthly and per-shift filtering each use their own bounds. Schedule matching checks overlap with Evening or Weekend availability, while recommendations prioritize schedule overlap, job type, city, and entry-level access. The CV and preference controls use in-memory state. Local storage holds bookmark IDs and a simulated timestamp keyed by job ID. The browser runs the whole demo without an application server, accounts, analytics, or employer communication.
+The catalogue is typed local sample data. Monthly and per-shift filtering each use their own bounds. The weekly calendar measures covered hours against each vacancy’s listed shifts. The schedule filter requires one complete shift. Recommendations award one point per matching criterion, using the information the student supplied and the role’s experience requirement. CV fields and availability use in-memory state. Export builds a one-page A4 PDF in the browser. Local storage holds bookmark IDs and a simulated timestamp keyed by job ID. The browser runs the whole demo without an application server, accounts, analytics, or employer communication.
 
 ## AI usage disclosure
 
@@ -24,14 +24,14 @@ OpenAI Codex assisted with source verification, original interface design, imple
 
 | Check | Result |
 | --- | --- |
-| Unit tests | Four passed, covering the catalogue, combined filters, salary boundaries, schedule matching, and ranking. |
+| Unit tests | Five passed, covering the catalogue, combined filters, salary boundaries, partial and full schedule overlap, and recommendation scoring. |
 | Production build | TypeScript checks and the Vite production build passed. |
-| Desktop and mobile browser tests | Six passed on desktop Chrome and a mobile Chromium viewport. They covered the application flow, duplicate blocking, storage after reload, job filters, matching, CV privacy, hamburger navigation, and horizontal overflow. |
+| Desktop and mobile browser tests | Six passed on desktop Chrome and a mobile Chromium viewport. They covered the application flow, duplicate blocking, storage after reload, job filters, schedule matching, recommendation scores, CV download and privacy, hamburger navigation, and horizontal overflow. |
 | Routing | The production preview served `/studentjob/` and reopened a direct vacancy and confirmation route after reload. |
 
 ## Limitations
 
-The app has a fixed catalogue of demo vacancies, a two-slot availability model, and rules-based recommendations. Application statuses are simulated. Bookmarks and application history are specific to the current browser and can be cleared with site data. CV entries clear on reload. The usability exercise below is planned.
+The app has a fixed catalogue of demo vacancies, three fixed time blocks per day, and rules-based recommendations. Application statuses are simulated. Bookmarks and application history are specific to the current browser and can be cleared with site data. CV entries clear on reload. The usability exercise below is planned.
 
 ## Usability testing template
 

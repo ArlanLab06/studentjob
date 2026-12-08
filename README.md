@@ -20,8 +20,8 @@ Open the `/studentjob/` URL printed by Vite.
 ## Features
 
 - Twelve sample vacancies with dedicated URLs, desktop list and preview, mobile detail links, bookmarks, and keyword, location, type, schedule, experience, and KZT salary filters.
-- Separate monthly and per-shift salary bands. Match Evening or Weekend availability and rank recommendations using the chosen type, city, and availability.
-- CV preview, fictional autofill, and progress tracking. CV fields stay in memory and clear on reload.
+- Separate monthly and per-shift salary bands. Mark working hours in a weekly calendar, see overlap with listed shifts, and filter for a full shift you can work. Recommendations explain matches against skills, major, location, job type, availability, and experience requirements.
+- Live CV preview, fictional autofill, progress tracking, and one-page A4 PDF download. CV fields and availability stay in memory and clear on reload.
 - Simulated applications, duplicate prevention, sample history, and status filtering. Job IDs and submission timestamps stay in the browser.
 
 ## Build and test

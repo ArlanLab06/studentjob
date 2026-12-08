@@ -227,3 +227,41 @@ p { line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+.availability-panel { margin-top: 13px; }
+.availability-panel > summary { cursor: pointer; padding: 13px 15px; font-weight: 740; }
+.availability-panel[open] > summary { border-bottom: 1px solid var(--line); }
+.availability-calendar { padding: 12px; }
+.availability-calendar-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; max-width: 680px; margin-bottom: 6px; }
+.availability-calendar-heading p { color: var(--muted); font-size: .85rem; }
+.availability-calendar-heading button { min-height: 36px; }
+.availability-calendar-heading button:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.availability-calendar table { width: 100%; max-width: 680px; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.availability-calendar th { text-align: center; color: var(--ink); font-size: .84rem; font-weight: 670; }
+.availability-calendar th:first-child { text-align: left; padding-left: 3px; }
+.availability-calendar th small { display: block; color: var(--muted); font-size: .74rem; font-weight: 500; }
+.availability-calendar th abbr { display: none; text-decoration: none; }
+.availability-cell { display: grid; place-items: center; min-height: 36px; background: #f5f7fb; border: 1px solid #cbd6e6; border-radius: 5px; cursor: pointer; }
+.availability-cell:has(input:checked) { background: #e4edff; border-color: var(--blue); }
+.availability-cell input { appearance: auto; accent-color: var(--blue); width: 16px; height: 16px; cursor: pointer; }
+.recommendation-heading { margin-top: 18px; }
+.recommendation-heading h2 { font-size: 1.28rem; }
+.recommendation-heading p { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.match-summary { color: var(--muted); font-size: .84rem; margin-top: 10px; }
+.match-summary strong { color: var(--blue-dark); font-weight: 700; }
+.job-hours { color: var(--muted); font-size: .87rem; margin-block: 12px; }
+.job-hours summary { cursor: pointer; color: var(--blue-dark); font-weight: 670; }
+.job-hours ul { margin: 5px 0 0 17px; list-style: disc; }
+.job-hours p { margin-top: 4px; }
+.cv-download { margin-top: 12px; }
+.cv-download p { color: #8c3e20; font-size: .86rem; margin-top: 5px; }
+
+@media (max-width: 470px) {
+  .availability-calendar { padding: 7px; }
+  .availability-calendar th:first-child { width: 15%; }
+  .availability-calendar th { font-size: .74rem; }
+  .availability-calendar th small { font-size: .65rem; }
+  .availability-calendar .availability-day-full { display: none; }
+  .availability-calendar th abbr { display: inline; }
+  .availability-cell { min-height: 42px; }
+}

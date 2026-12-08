@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 async function expectNoOverflow(page: Page) {
@@ -110,17 +111,32 @@ test('job filters, salary periods, reset, and matching preferences', async ({ pa
   await expect(page.getByText('12 vacancies')).toBeVisible()
 
   await page.getByRole('button', { name: 'Weekends' }).click()
-  await expect(page.getByText('6 of 12 sample jobs match your availability.')).toBeVisible()
-  await page.getByRole('checkbox', { name: 'Matches only' }).check()
+  await expect(page.getByText('6 of 12 vacancies have at least one full shift you can work.')).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Matches my schedule' }).check()
   await expect(page.getByText('6 vacancies')).toBeVisible()
   await page.getByRole('button', { name: 'Recommended' }).click()
-  await expect(page.getByText('Ranked by your filters and availability')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recommended for you' })).toBeVisible()
   await page.getByLabel('Job type', { exact: true }).selectOption('Internship')
   await expect(page.getByLabel('Vacancies').getByRole('heading').first()).toHaveAccessibleName('Social Media Intern')
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.getByRole('button', { name: 'Edit availability' }).click()
+  const calendar = page.getByRole('table', { name: 'Weekly availability calendar' })
+  await expect(calendar.getByRole('checkbox')).toHaveCount(21)
+  await page.getByRole('button', { name: 'Reset availability' }).click()
+  await calendar.getByRole('checkbox', { name: 'Saturday morning' }).check()
+  const library = page.getByLabel('Vacancies').getByRole('article').filter({ hasText: 'Library Assistant' })
+  await expect(library.getByText('25% schedule overlap')).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Matches my schedule' }).check()
+  await expect(library).toHaveCount(0)
+  await calendar.getByRole('checkbox', { name: 'Saturday afternoon' }).check()
+  await expect(library.getByText('50% schedule overlap')).toBeVisible()
+  await page.getByRole('button', { name: 'Reset availability' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Matches my schedule' })).toBeDisabled()
+  await expect(page.getByText('12 vacancies')).toBeVisible()
   await expectNoOverflow(page)
 })
 
-test('CV preview stays in memory, and navigation works at this viewport', async ({ page, isMobile }) => {
+test('CV preview, PDF download, availability, and recommendations share session data', async ({ page, isMobile }, testInfo) => {
   await page.goto('./')
   const nav = page.getByRole('navigation', { name: 'Main navigation' })
   if (isMobile) {
@@ -137,14 +153,42 @@ test('CV preview stays in memory, and navigation works at this viewport', async 
   if (isMobile) await expect(nav).toBeHidden()
   await expect(page.getByText('Demo privacy')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save CV' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Download CV as PDF' })).toBeDisabled()
   await page.getByRole('button', { name: 'Use sample profile' }).click()
   await expect(page.getByRole('progressbar', { name: 'Profile completion' })).toHaveAttribute('value', '100')
-  await page.getByLabel('Full name').fill('Fictional Test Name')
-  await expect(page.getByLabel('CV preview').getByRole('heading', { name: 'Fictional Test Name' })).toBeVisible()
+  const fictionalName = 'Әмина Сарыбаева'
+  await page.getByLabel('Full name').fill(fictionalName)
+  await expect(page.getByLabel('CV preview').getByRole('heading', { name: fictionalName })).toBeVisible()
   await page.getByRole('button', { name: 'Save CV' }).click()
   await expect(page.getByRole('status')).toHaveText('CV saved for this session.')
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download CV as PDF' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('studentjob-cv.pdf')
+  const pdf = await readFile(await download.path())
+  expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+  expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(1)
+  await testInfo.attach('fictional-cv', { body: pdf, contentType: 'application/pdf' })
+
+  await page.getByText('My availability', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Monday evening' }).check()
   await expectNoOverflow(page)
-  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain('Fictional Test Name')
+  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain(fictionalName)
+
+  if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click()
+  await nav.getByRole('link', { name: 'Jobs', exact: true }).click()
+  await page.getByRole('button', { name: 'Recommended' }).click()
+  const first = page.getByLabel('Vacancies').getByRole('article').first()
+  await expect(first.getByRole('heading')).toHaveAccessibleName('Social Media Intern')
+  await expect(first.getByText('4 of 4 match points')).toBeVisible()
+  await expect(first.getByText(/Matching skill: Canva. Relevant to your major./)).toBeVisible()
+  await expect(first.getByText('33% schedule overlap')).toBeVisible()
+
+  if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click()
+  await nav.getByRole('link', { name: 'My CV' }).click()
+  await expect(page.getByLabel('Full name')).toHaveValue(fictionalName)
   await page.reload()
   await expect(page.getByLabel('Full name')).toHaveValue('')
+  await page.getByText('My availability', { exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Monday evening' })).not.toBeChecked()
 })

@@ -1,32 +1,43 @@
 import { useState } from 'react'
-import { Bookmark, CalendarClock, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Bookmark, CalendarClock, Search, SlidersHorizontal } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { EmptyState, JobCard, JobInformation, JobLogo, SampleBadge, SaveButton, Select } from './components'
+import { AvailabilityCalendar, type AvailabilityProps } from './AvailabilityCalendar'
+import { EmptyState, JobCard, JobInformation, JobLogo, MatchSummary, SampleBadge, SaveButton, Select } from './components'
 import {
-  cities, defaultFilters, filterJobs, jobs, jobTypes, matchesAvailability, payLimits, recommendJobs, salary, schedules,
+  cities, defaultFilters, filterJobs, jobs, jobTypes, payLimits, salary, schedules,
   type Availability, type City, type Filters, type JobType, type PayUnit,
 } from './jobs'
+import { availabilityPresets, recommendJobs, scheduleOverlap, type JobResult } from './matching'
+import { listSkills, type Profile } from './profile'
 
 const views = [
   { id: 'all', label: 'All jobs' },
   { id: 'saved', label: 'Saved jobs', Icon: Bookmark },
-  { id: 'recommended', label: 'Recommended', Icon: Sparkles },
+  { id: 'recommended', label: 'Recommended' },
 ] as const
 
-export function JobsPage({ saved, onSave }: { saved: string[]; onSave: (id: string) => void }) {
+export function JobsPage({ saved, onSave, profile, availability, onAvailabilityChange }: AvailabilityProps & {
+  saved: string[]; onSave: (id: string) => void; profile: Profile
+}) {
   const [params, setParams] = useSearchParams()
   const view = views.find(item => item.id === params.get('view'))?.id ?? 'all'
   const [filters, setFilters] = useState<Filters>(defaultFilters)
-  const [availability, setAvailability] = useState<Availability[]>([])
   const [onlyMatches, setOnlyMatches] = useState(false)
+  const [showAvailability, setShowAvailability] = useState(false)
   const [selectedId, setSelectedId] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const pool = view === 'saved' ? jobs.filter(job => saved.includes(job.id)) : jobs
-  const matches = filterJobs(pool, filters).filter(job => !onlyMatches || matchesAvailability(job, availability))
-  const results = view === 'recommended' ? recommendJobs(matches, availability, filters.type, filters.city) : matches
-  const selected = results.find(job => job.id === selectedId) ?? results[0]
-  const activeFilters = Boolean(filters.query || filters.city || filters.type || filters.schedule || filters.unit || filters.entry || availability.length)
-  const matchCount = jobs.filter(job => matchesAvailability(job, availability)).length
+  const scheduleResults = filterJobs(pool, filters)
+    .map(job => ({ job, overlap: scheduleOverlap(job.shifts, availability) }))
+  const matches = scheduleResults.filter(({ overlap }) => !onlyMatches || !availability.length || Boolean(overlap?.fullShifts))
+  const skills = listSkills(profile.skills)
+  const results: JobResult[] = view === 'recommended' ? recommendJobs(matches, {
+    city: filters.city, type: filters.type, major: profile.major, skills,
+  }) : matches
+  const selected = results.find(({ job }) => job.id === selectedId) ?? results[0]
+  const activeFilters = Boolean(filters.query || filters.city || filters.type || filters.schedule || filters.unit || filters.entry || (onlyMatches && availability.length))
+  const matchCount = scheduleResults.filter(({ overlap }) => Boolean(overlap?.fullShifts)).length
+  const hasPreferences = Boolean(profile.major.trim() || skills.length || filters.city || filters.type || availability.length)
 
   function update<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters(current => ({ ...current, [key]: value }))
@@ -34,14 +45,12 @@ export function JobsPage({ saved, onSave }: { saved: string[]; onSave: (id: stri
 
   function reset() {
     setFilters(defaultFilters)
-    setAvailability([])
     setOnlyMatches(false)
   }
 
-  function pickAvailability(slot: Availability) {
-    const next = availability.includes(slot) ? availability.filter(item => item !== slot) : [...availability, slot]
-    setAvailability(next)
-    if (!next.length) setOnlyMatches(false)
+  function changeAvailability(slots: AvailabilityProps['availability']) {
+    onAvailabilityChange(slots)
+    if (!slots.length) setOnlyMatches(false)
   }
 
   return (
@@ -118,37 +127,59 @@ export function JobsPage({ saved, onSave }: { saved: string[]; onSave: (id: stri
 
       <div className="matching-panel">
         <span className="matching-icon"><CalendarClock size={23} aria-hidden="true" /></span>
-        <div><h2>Schedule matching</h2><p>{availability.length ? `${matchCount} of ${jobs.length} sample jobs match your availability.` : 'When are you free to work?'}</p></div>
-        <div className="availability-options" aria-label="My availability">
-          {schedules.map(option => <button type="button" key={option} className="availability-chip"
-            aria-pressed={availability.includes(option)} onClick={() => pickAvailability(option)}>{option === 'Evening' ? 'Evenings' : 'Weekends'}</button>)}
-          {availability.length > 0 && <label className="check-label"><input type="checkbox" checked={onlyMatches}
-            onChange={event => setOnlyMatches(event.target.checked)} />Matches only</label>}
+        <div>
+          <h2>Schedule matching</h2>
+          <p id="schedule-filter-help">{availability.length
+            ? `${matchCount} of ${scheduleResults.length} vacancies have at least one full shift you can work.`
+            : 'Select available hours to see which shifts fit.'}</p>
+        </div>
+        <div className="availability-options">
+          {availabilityPresets.map(({ label, slots }) => {
+            const selected = slots.every(slot => availability.includes(slot))
+            return <button type="button" key={label} className="availability-chip" aria-pressed={selected}
+              onClick={() => changeAvailability(selected
+                ? availability.filter(slot => !slots.includes(slot))
+                : [...new Set([...availability, ...slots])])}>{label}</button>
+          })}
+          <button className="availability-chip" type="button" aria-expanded={showAvailability} aria-controls="jobs-availability"
+            onClick={() => setShowAvailability(value => !value)}>{showAvailability ? 'Hide availability' : 'Edit availability'}</button>
+          <label className="check-label"><input type="checkbox" checked={onlyMatches && Boolean(availability.length)}
+            disabled={!availability.length} aria-describedby="schedule-filter-help"
+            onChange={event => setOnlyMatches(event.target.checked)} />Matches my schedule</label>
         </div>
       </div>
+      <div id="jobs-availability" className="panel availability-panel" hidden={!showAvailability}>
+        <AvailabilityCalendar availability={availability} onAvailabilityChange={changeAvailability} />
+      </div>
 
+      {view === 'recommended' && <div className="recommendation-heading">
+        <h2>Recommended for you</h2>
+        {hasPreferences
+          ? <p>One point each for a matching skill, major, location, job type, full shift, and a role that requires no experience. The total counts your supplied information and the role’s experience requirement.</p>
+          : <p>Add skills or a major in <Link className="text-button" to="/cv">My CV</Link>, or set a location, job type, or availability to see a personal match score.</p>}
+      </div>}
       <div className="results-heading">
         <p aria-live="polite" aria-atomic="true"><strong>{results.length}</strong> {results.length === 1 ? 'vacancy' : 'vacancies'}</p>
-        {view === 'recommended' && <span>Ranked by your filters and availability</span>}
       </div>
 
       {selected ? (
         <div className="job-split">
           <div className="job-list" aria-label="Vacancies">
-            {results.map(job => <JobCard key={job.id} job={job} saved={saved.includes(job.id)} onSave={onSave}
-              selected={selected.id === job.id} onSelect={() => setSelectedId(job.id)} />)}
+            {results.map(result => <JobCard key={result.job.id} job={result.job} saved={saved.includes(result.job.id)} onSave={onSave}
+              selected={selected.job.id === result.job.id} onSelect={() => setSelectedId(result.job.id)} match={result} />)}
           </div>
           <article className="job-preview panel" aria-label="Selected vacancy">
-            <JobLogo job={selected} />
+            <JobLogo job={selected.job} />
             <div className="job-title-row">
-              <div><h2>{selected.title}</h2><p>{selected.company} <span aria-hidden="true">·</span> {selected.type}</p></div>
+              <div><h2>{selected.job.title}</h2><p>{selected.job.company} <span aria-hidden="true">·</span> {selected.job.type}</p></div>
               <SampleBadge />
             </div>
             <div className="form-actions">
-              <Link className="button button--primary" to={`/jobs/${selected.id}`}>View full details</Link>
-              <SaveButton job={selected} saved={saved.includes(selected.id)} onSave={onSave} withLabel />
+              <Link className="button button--primary" to={`/jobs/${selected.job.id}`}>View full details</Link>
+              <SaveButton job={selected.job} saved={saved.includes(selected.job.id)} onSave={onSave} withLabel />
             </div>
-            <JobInformation job={selected} />
+            <MatchSummary match={selected} detailed />
+            <JobInformation job={selected.job} />
           </article>
         </div>
       ) : (

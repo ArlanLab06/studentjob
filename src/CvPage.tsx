@@ -1,17 +1,9 @@
 import { Check, FileText, LockKeyhole, Sparkles, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Select } from './components'
+import { AvailabilityCalendar, type AvailabilityProps } from './AvailabilityCalendar'
+import { listSkills, type Profile } from './profile'
 
-export type Profile = {
-  name: string
-  university: string
-  major: string
-  year: string
-  skills: string
-  experience: string
-}
-
-export const blankProfile: Profile = { name: '', university: '', major: '', year: '', skills: '', experience: '' }
 const sampleProfile: Profile = {
   name: 'Amina Sarybayeva',
   university: 'Horizon Steppe University',
@@ -27,9 +19,13 @@ const fields = [
   { key: 'major', label: 'Major', placeholder: 'e.g. Digital Media' },
 ] as const
 
-export function CvPage({ profile, onChange }: { profile: Profile; onChange: (profile: Profile) => void }) {
+export function CvPage({ profile, onChange, availability, onAvailabilityChange }: AvailabilityProps & {
+  profile: Profile; onChange: (profile: Profile) => void
+}) {
   const [notice, setNotice] = useState('')
-  const skills = [...new Set(profile.skills.split(/[,\n]/).map(skill => skill.trim()).filter(Boolean))]
+  const [pdfState, setPdfState] = useState<'idle' | 'downloading' | 'error'>('idle')
+  const skills = listSkills(profile.skills)
+  const canDownload = Object.values(profile).some(value => value.trim())
   const complete = [profile.name.trim(), profile.university.trim(), profile.major.trim(), profile.year, skills.length].filter(Boolean).length
   const percent = complete * 20
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase()
@@ -37,6 +33,17 @@ export function CvPage({ profile, onChange }: { profile: Profile; onChange: (pro
   function update(key: keyof Profile, value: string) {
     setNotice('')
     onChange({ ...profile, [key]: value })
+  }
+
+  async function download() {
+    setPdfState('downloading')
+    try {
+      const { downloadCv } = await import('./cvPdf')
+      await downloadCv(profile)
+      setPdfState('idle')
+    } catch {
+      setPdfState('error')
+    }
   }
 
   return (
@@ -94,8 +101,17 @@ export function CvPage({ profile, onChange }: { profile: Profile; onChange: (pro
             <div><h3>Skills</h3>{skills.length ? <ul>{skills.map(skill => <li key={skill}>{skill}</li>)}</ul> : <p>Your skills appear here.</p>}</div>
             {profile.experience.trim() && <div><h3>Experience & projects</h3><p className="experience-preview">{profile.experience}</p></div>}
           </div>
+          <div className="cv-download">
+            <button className="button button--outline" type="button" disabled={!canDownload || pdfState === 'downloading'}
+              onClick={download}>{pdfState === 'downloading' ? 'Preparing PDF…' : 'Download CV as PDF'}</button>
+            {pdfState === 'error' && <p role="alert">The PDF couldn’t be prepared. Please try again.</p>}
+          </div>
         </aside>
       </div>
+      <details className="panel availability-panel">
+        <summary>My availability</summary>
+        <AvailabilityCalendar availability={availability} onAvailabilityChange={onAvailabilityChange} />
+      </details>
     </section>
   )
 }

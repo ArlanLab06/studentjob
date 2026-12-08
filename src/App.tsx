@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Menu, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Brand, EmptyState, ExternalLink, sources } from './components'
-import { blankProfile, CvPage } from './CvPage'
+import { CvPage } from './CvPage'
+import { blankProfile } from './profile'
+import type { WeeklySlot } from './matching'
 import { applicationPrefix, readApplications, readSaved, savedKey, writeStorage, type Application } from './demoState'
 import { Home } from './Home'
 import { ApplicationsPage, Confirmation, JobDetails } from './JobPages'
@@ -24,6 +26,7 @@ export function App() {
   const [saved, setSaved] = useState(readSaved)
   const [applications, setApplications] = useState(readApplications)
   const [profile, setProfile] = useState(blankProfile)
+  const [availability, setAvailability] = useState<WeeklySlot[]>([])
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(pathname)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -103,9 +106,9 @@ export function App() {
       <main id="main-content" tabIndex={-1} ref={main}>
         <Routes>
           <Route path="/" element={<Home saved={saved} onSave={toggleSave} />} />
-          <Route path="/jobs" element={<JobsPage saved={saved} onSave={toggleSave} />} />
-          <Route path="/jobs/:id" element={<JobDetails saved={saved} onSave={toggleSave} applications={applications} onApply={apply} />} />
-          <Route path="/cv" element={<CvPage profile={profile} onChange={setProfile} />} />
+          <Route path="/jobs" element={<JobsPage saved={saved} onSave={toggleSave} profile={profile} availability={availability} onAvailabilityChange={setAvailability} />} />
+          <Route path="/jobs/:id" element={<JobDetails saved={saved} onSave={toggleSave} applications={applications} onApply={apply} availability={availability} />} />
+          <Route path="/cv" element={<CvPage profile={profile} onChange={setProfile} availability={availability} onAvailabilityChange={setAvailability} />} />
           <Route path="/applications" element={<ApplicationsPage applications={applications} />} />
           <Route path="/application-submitted/:id" element={<Confirmation applications={applications} />} />
           <Route path="*" element={<div className="page-width inner-page"><EmptyState title="Page unavailable"><Link className="button button--primary" to="/">Go home</Link></EmptyState></div>} />

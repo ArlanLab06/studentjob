@@ -1,14 +1,15 @@
 import { ArrowLeft, BriefcaseBusiness, Check, Info } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { EmptyState, JobInformation, JobLogo, SampleBadge, SaveButton, Select } from './components'
+import { EmptyState, JobInformation, JobLogo, MatchSummary, SampleBadge, SaveButton, Select } from './components'
 import type { Application } from './demoState'
 import { jobs } from './jobs'
+import { scheduleOverlap, type WeeklySlot } from './matching'
 
 const formatDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Almaty' })
 
-export function JobDetails({ saved, onSave, applications, onApply }: {
-  saved: string[]; onSave: (id: string) => void; applications: Application[]; onApply: (id: string) => boolean
+export function JobDetails({ saved, onSave, applications, onApply, availability }: {
+  saved: string[]; onSave: (id: string) => void; applications: Application[]; onApply: (id: string) => boolean; availability: WeeklySlot[]
 }) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -34,6 +35,7 @@ export function JobDetails({ saved, onSave, applications, onApply }: {
             <SaveButton job={job} saved={saved.includes(job.id)} onSave={onSave} withLabel />
           </div>
           <p className="demo-note"><Info size={17} aria-hidden="true" />{applied ? 'You already applied to this sample vacancy.' : 'Sample vacancy. Applying creates a simulated application.'}</p>
+          <MatchSummary match={{ job, overlap: scheduleOverlap(job.shifts, availability) }} detailed />
           <JobInformation job={job} />
         </article>
       ) : <EmptyState title="Vacancy unavailable"><Link className="button button--primary" to="/jobs">Browse jobs</Link></EmptyState>}

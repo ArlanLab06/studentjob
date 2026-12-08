@@ -6,6 +6,7 @@ import {
 import type { ReactNode, SelectHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { salary, type Job } from './jobs'
+import { hoursRange, type JobResult } from './matching'
 
 export const sources = {
   enrollment: 'https://stat.gov.kz/en/industries/socialstatistics/stat-edu-science-inno/publications/470854/',
@@ -51,8 +52,8 @@ export function Pay({ job }: { job: Job }) {
   return <span className="pay">{salary(job.pay)} KZT<span>/{job.unit}</span></span>
 }
 
-export function JobCard({ job, saved, onSave, selected, onSelect }: {
-  job: Job; saved: boolean; onSave: (id: string) => void; selected?: boolean; onSelect?: () => void
+export function JobCard({ job, saved, onSave, selected, onSelect, match }: {
+  job: Job; saved: boolean; onSave: (id: string) => void; selected?: boolean; onSelect?: () => void; match?: JobResult
 }) {
   const route = `/jobs/${job.id}`
   return (
@@ -77,7 +78,23 @@ export function JobCard({ job, saved, onSave, selected, onSelect }: {
         <Pay job={job} />
         {job.entry && <span className="entry"><Check size={13} aria-hidden="true" />No experience</span>}
       </div>
+      {match && <MatchSummary match={match} />}
     </article>
+  )
+}
+
+export function MatchSummary({ match, detailed = false }: { match: JobResult; detailed?: boolean }) {
+  const { overlap, recommendation } = match
+  const score = recommendation && recommendation.possible > 1 ? recommendation : null
+  const reasons = recommendation?.reasons ?? []
+  if (!overlap && !score && !reasons.length) return null
+  return (
+    <div className="match-summary">
+      {overlap && <p><strong>{overlap.percent}% schedule overlap</strong>
+        {detailed && ` · ${overlap.available} of ${overlap.listed} listed hours covered.`}</p>}
+      {score && <p><strong>{score.points} of {score.possible} match points</strong></p>}
+      {reasons.length > 0 && <p>{(detailed ? reasons : reasons.slice(0, 2)).join(' ')}</p>}
+    </div>
   )
 }
 
@@ -97,6 +114,11 @@ export function JobInformation({ job }: { job: Job }) {
         <div><BriefcaseBusiness size={20} aria-hidden="true" /><span>Compensation<strong><Pay job={job} /></strong></span></div>
         <div><CalendarDays size={20} aria-hidden="true" /><span>Schedule<strong>{job.schedule}</strong></span></div>
       </div>
+      <details className="job-hours">
+        <summary>Weekly shift windows</summary>
+        <ul>{job.shifts.map(shift => <li key={shift.day}>{shift.day} · {hoursRange(shift.start, shift.end)}</li>)}</ul>
+        <p>Times are local to Kazakhstan.</p>
+      </details>
       <div className="job-copy">
         <h2>About the role</h2>
         <p>{job.description}</p>
