@@ -18,7 +18,7 @@ The catalogue is typed local sample data. Monthly and per-shift filtering each u
 
 ## AI usage disclosure
 
-OpenAI Codex assisted with source verification, original interface design, implementation, fictional content, test automation, and documentation. All companies, applicant details, vacancies, and application events in the demo are fictional. The photo is separately credited under its Unsplash license. Automated checks are engineering evidence. Human participant feedback has yet to be collected.
+OpenAI Codex assisted with source verification, original interface design, implementation, fictional content, test automation, and documentation. All companies, applicant details, vacancies, and application events in the demo are fictional. The photography is separately credited under the Pexels and Unsplash licenses. Automated checks are engineering evidence. Human participant feedback has yet to be collected.
 
 ## Testing
 
@@ -51,6 +51,8 @@ After each task, ask how easy it was on a 1–5 scale. At the end, ask which det
 Bagdatuly, M. (2025, September 19). *Учёба и работа: реальный баланс или испытание на прочность?* [Study and work: A real balance or a test of endurance?]. hh.kz. https://hh.kz/article/33995
 
 Bureau of National Statistics of the Agency for Strategic Planning and Reforms of the Republic of Kazakhstan. (2025, December 25). *Higher education in the Republic of Kazakhstan (at the beginning of the 2025–2026 academic year).* https://stat.gov.kz/en/industries/socialstatistics/stat-edu-science-inno/publications/470854/
+
+Burton, K. (2020, December 10). *Cheerful multiethnic students studying at table on terrace* [Photograph]. Pexels. https://www.pexels.com/photo/cheerful-multiethnic-students-studying-at-table-on-terrace-6146995/
 
 Handshake. (n.d.). *Handshake for all job seekers.* https://joinhandshake.com/students/
 

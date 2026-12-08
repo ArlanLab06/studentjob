@@ -37,4 +37,4 @@ The browser suite serves the production build at `/studentjob/`. Set `STUDENTJOB
 
 Select **GitHub Actions** under **Settings → Pages → Build and deployment** when setting up the repository. The Pages workflow runs the unit tests, production build, and Chromium browser tests before publishing on pushes to `main`. Hash routing supports direct links such as `/studentjob/#/jobs/barista-assistant`.
 
-Campus photo by [Sanket Mishra on Unsplash](https://unsplash.com/photos/a-group-of-people-sitting-around-a-wooden-table-LCwo5opgr9M), under the [Unsplash License](https://unsplash.com/license). The photograph illustrates campus life.
+Hero photo by [Keira Burton on Pexels](https://www.pexels.com/photo/cheerful-multiethnic-students-studying-at-table-on-terrace-6146995/), under the [Pexels License](https://www.pexels.com/license/). Campus photo by [Sanket Mishra on Unsplash](https://unsplash.com/photos/a-group-of-people-sitting-around-a-wooden-table-LCwo5opgr9M), under the [Unsplash License](https://unsplash.com/license). Both photographs illustrate campus life.

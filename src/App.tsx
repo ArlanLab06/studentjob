@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Brand, EmptyState } from './components'
+import { Brand, EmptyState, ExternalLink, sources } from './components'
 import { blankProfile, CvPage } from './CvPage'
 import { applicationPrefix, readApplications, readSaved, savedKey, writeStorage, type Application } from './demoState'
 import { Home } from './Home'
@@ -18,7 +18,9 @@ const navigation = [
 
 export function App() {
   const { pathname } = useLocation()
+  const isHome = pathname === '/'
   const [menu, setMenu] = useState(false)
+  const [compactHeader, setCompactHeader] = useState(false)
   const [saved, setSaved] = useState(readSaved)
   const [applications, setApplications] = useState(readApplications)
   const [profile, setProfile] = useState(blankProfile)
@@ -37,6 +39,14 @@ export function App() {
       window.scrollTo(0, 0)
     }
   }, [pathname])
+
+  useEffect(() => {
+    if (!isHome) return
+    const syncHeader = () => setCompactHeader(window.scrollY > 48)
+    syncHeader()
+    window.addEventListener('scroll', syncHeader, { passive: true })
+    return () => window.removeEventListener('scroll', syncHeader)
+  }, [isHome])
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
@@ -69,7 +79,7 @@ export function App() {
   return (
     <>
       <button className="skip-link" type="button" onClick={() => main.current?.focus()}>Skip to content</button>
-      <header className="site-header" onKeyDown={event => {
+      <header className={isHome ? `site-header site-header--home${compactHeader ? ' site-header--compact' : ''}` : 'site-header'} onKeyDown={event => {
         if (menu && event.key === 'Escape') {
           setMenu(false)
           menuButton.current?.focus()
@@ -77,14 +87,16 @@ export function App() {
       }}>
         <div className="page-width header-inner">
           <div onClick={() => setMenu(false)}><Brand /></div>
-          <button className="icon-button menu-toggle" type="button" aria-expanded={menu} aria-controls="main-navigation"
+          <button className="menu-toggle" type="button" aria-expanded={menu} aria-controls="main-navigation"
             aria-label={menu ? 'Close menu' : 'Open menu'} ref={menuButton} onClick={() => setMenu(value => !value)}>
             {menu ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
           <nav id="main-navigation" aria-label="Main navigation" className={menu ? 'main-navigation is-open' : 'main-navigation'}>
             {navigation.map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setMenu(false)}>{item.label}</NavLink>)}
           </nav>
-          <Link className="button button--primary header-cta" to="/jobs">Find a Job</Link>
+          <Link className="button header-cta" to={isHome ? '/jobs?view=saved' : '/jobs'} onClick={() => setMenu(false)}>
+            {isHome ? 'Saved jobs' : 'Find a Job'}
+          </Link>
         </div>
       </header>
       <main id="main-content" tabIndex={-1} ref={main}>
@@ -99,9 +111,22 @@ export function App() {
         </Routes>
       </main>
       <footer className="site-footer">
-        <div className="page-width footer-inner">
-          <div><Brand /><p>An SDU University startup project for students in Kazakhstan.</p></div>
-          <nav aria-label="Footer navigation">{navigation.map(item => <Link key={item.to} to={item.to}>{item.label}</Link>)}</nav>
+        <div className="footer-inner">
+          <div className="footer-intro">
+            <p>Jobs and internships for<br />students in Kazakhstan.</p>
+            <small>An SDU University startup project</small>
+          </div>
+          <nav aria-label="Footer navigation">
+            <p>StudentJob</p>
+            {navigation.map(item => <Link key={item.to} to={item.to}>{item.label}</Link>)}
+          </nav>
+          <div className="footer-project">
+            <p>Project</p>
+            <ExternalLink href={sources.sdg}>UN Goal 8</ExternalLink>
+            <ExternalLink href={sources.enrollment}>Enrollment data</ExternalLink>
+            <ExternalLink href={sources.survey}>Work and study survey</ExternalLink>
+          </div>
+          <div className="footer-wordmark" aria-hidden="true">Student<span>Job</span></div>
           <div className="footer-bottom"><span>© {new Date().getFullYear()} StudentJob</span><span>Sample vacancies and simulated applications</span></div>
         </div>
       </footer>
