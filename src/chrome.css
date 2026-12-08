@@ -38,6 +38,7 @@
 }
 
 .brand span { color: var(--nav-accent); }
+.brand, .brand span, .menu-toggle { transition: color .28s var(--motion-ease); }
 .main-navigation { display: flex; align-items: center; gap: clamp(4px, 1vw, 14px); }
 .main-navigation a, .header-cta {
   display: inline-flex;
@@ -85,14 +86,14 @@
   background: transparent;
   border: 0;
   pointer-events: none;
-  transition: top .25s ease;
+  transition: transform .35s var(--motion-ease);
 }
 
 .site-header--home .header-inner {
   pointer-events: auto;
   border: 1px solid transparent;
   border-radius: 8px;
-  transition: background-color .25s ease, border-color .25s ease, max-width .3s ease, box-shadow .25s ease;
+  transition: background-color .33s var(--motion-ease), border-color .33s var(--motion-ease), max-width .38s var(--motion-ease), box-shadow .33s var(--motion-ease);
 }
 
 .site-header--home:not(.site-header--compact) {
@@ -105,7 +106,7 @@
 }
 
 .site-header--home:not(.site-header--compact) :focus-visible { outline-color: var(--color-orange); }
-.site-header--compact { top: 16px; }
+.site-header--compact { transform: translateY(-8px); }
 
 .site-header--compact .header-inner {
   max-width: 1064px;
@@ -160,7 +161,7 @@
 @media (max-width: 760px) {
   .site-header { padding-block: 0; }
   .site-header--home { top: 18px; }
-  .site-header--compact { top: 12px; }
+  .site-header--compact { transform: translateY(-6px); }
   .header-inner {
     width: calc(100% - 32px);
     grid-template-columns: minmax(0, 1fr) auto 40px;
@@ -188,6 +189,12 @@
   .footer-wordmark { font-size: 18.7vw; margin-block: 15px 2px; }
   .footer-bottom { display: grid; }
 }
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  .main-navigation.is-open { animation: nav-arrive .22s var(--motion-ease); }
+  @keyframes nav-arrive { from { opacity: .55; translate: 0 -5px; } to { opacity: 1; translate: 0 0; } }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .site-header--home, .site-header--home .header-inner, .main-navigation a, .header-cta { transition: none; }
+  .site-header--home, .site-header--home .header-inner, .main-navigation a, .header-cta,
+  .brand, .brand span, .menu-toggle { transition: none; }
 }

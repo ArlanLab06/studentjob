@@ -20,6 +20,7 @@
   --blue: #2359d1;
   --blue-dark: #1647af;
   --radius: 10px;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
 body { min-width: 0; margin: 0; }
@@ -37,7 +38,7 @@ p { line-height: 1.6; }
 .skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 10px 16px; background: white; border-radius: 8px; transform: translateY(-150%); }
 .skip-link:focus { transform: translateY(0); }
 
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 17px; border: 1px solid transparent; border-radius: 7px; font-size: .95rem; font-weight: 790; line-height: 1.28; text-align: center; transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 17px; border: 1px solid transparent; border-radius: 7px; font-size: .95rem; font-weight: 790; line-height: 1.28; text-align: center; transition: background-color .18s ease, border-color .18s ease, box-shadow .25s var(--motion-ease), translate .25s var(--motion-ease); }
 .button--primary { color: white; background: var(--blue); }
 .button--primary:hover { background: var(--blue-dark); }
 .button--outline { color: var(--ink); background: white; border-color: #cbd6e6; }
@@ -264,4 +265,18 @@ p { line-height: 1.6; }
   .availability-calendar .availability-day-full { display: none; }
   .availability-calendar th abbr { display: inline; }
   .availability-cell { min-height: 42px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > .inner-page { animation: route-arrive .26s var(--motion-ease); }
+  @keyframes route-arrive { from { opacity: .78; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 4px 12px #10264d1d; }
+  .button:not(:disabled):active { translate: 0 0; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
 }

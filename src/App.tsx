@@ -45,8 +45,14 @@ export function App() {
 
   useEffect(() => {
     if (!isHome) return
-    const syncHeader = () => setCompactHeader(window.scrollY > 48)
-    syncHeader()
+    let compact = window.scrollY > 48
+    setCompactHeader(compact)
+    function syncHeader() {
+      const next = window.scrollY > (compact ? 40 : 56)
+      if (next === compact) return
+      compact = next
+      setCompactHeader(next)
+    }
     window.addEventListener('scroll', syncHeader, { passive: true })
     return () => window.removeEventListener('scroll', syncHeader)
   }, [isHome])
@@ -104,7 +110,7 @@ export function App() {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} ref={main}>
-        <Routes>
+        <Routes key={pathname}>
           <Route path="/" element={<Home saved={saved} onSave={toggleSave} />} />
           <Route path="/jobs" element={<JobsPage saved={saved} onSave={toggleSave} profile={profile} availability={availability} onAvailabilityChange={setAvailability} />} />
           <Route path="/jobs/:id" element={<JobDetails saved={saved} onSave={toggleSave} applications={applications} onApply={apply} availability={availability} />} />

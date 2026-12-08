@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { Pause, Play } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink, Pay, SampleBadge, SaveButton, sources } from './components'
 import { jobs } from './jobs'
@@ -18,20 +19,65 @@ const steps = [
   { title: 'Start working', description: 'Follow your application and revisit the role’s schedule and responsibilities.' },
 ]
 
+const careerCategories = ['Hospitality', 'Education', 'Digital media', 'Events', 'Design', 'Technology', 'Retail', 'Customer support']
+const formatCount = new Intl.NumberFormat('en-US')
+
+function StatCount({ value, suffix = '' }: { value: number; suffix?: string }) {
+  const text = formatCount.format(value) + suffix
+  return <dt aria-label={text}><span data-count={value} data-suffix={suffix} aria-hidden="true">{text}</span></dt>
+}
+
 export function Home({ saved, onSave }: { saved: string[]; onSave: (id: string) => void }) {
   const home = useRef<HTMLDivElement>(null)
+  const [marqueePaused, setMarqueePaused] = useState(false)
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
+    const root = home.current
+    if (!root || !('IntersectionObserver' in window)) return
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const runningCounts = new Map<HTMLElement, number>()
+
+    function finishCounts() {
+      for (const [element, frame] of runningCounts) {
+        cancelAnimationFrame(frame)
+        element.textContent = formatCount.format(Number(element.dataset.count)) + (element.dataset.suffix ?? '')
       }
-    }, { threshold: 0.18 })
-    home.current?.querySelectorAll('[data-reveal]').forEach(element => observer.observe(element))
-    return () => observer.disconnect()
+      runningCounts.clear()
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (target.hasAttribute('data-marquee')) {
+          target.classList.toggle('is-visible', isIntersecting)
+          continue
+        }
+        if (!isIntersecting) continue
+        target.classList.add('is-visible')
+        observer.unobserve(target)
+        const count = target.querySelector<HTMLElement>('[data-count]')
+        if (!count || reducedMotion.matches) continue
+
+        const started = performance.now()
+        const value = Number(count.dataset.count)
+        const suffix = count.dataset.suffix ?? ''
+        const tick = (now: number) => {
+          const progress = Math.min(1, (now - started) / 1000)
+          const next = Math.round(value * (1 - (1 - progress) ** 3))
+          count.textContent = formatCount.format(next) + suffix
+          if (progress < 1) runningCounts.set(count, requestAnimationFrame(tick))
+          else runningCounts.delete(count)
+        }
+        runningCounts.set(count, requestAnimationFrame(tick))
+      }
+    }, { threshold: 0.15 })
+
+    root.querySelectorAll('[data-reveal], [data-marquee]').forEach(element => observer.observe(element))
+    reducedMotion.addEventListener('change', finishCounts)
+    return () => {
+      observer.disconnect()
+      reducedMotion.removeEventListener('change', finishCounts)
+      finishCounts()
+    }
   }, [])
 
   return (
@@ -69,9 +115,26 @@ export function Home({ saved, onSave }: { saved: string[]; onSave: (id: string) 
         </div>
       </section>
 
+      <section className="page-width career-marquee" aria-label="Career categories" data-marquee data-paused={marqueePaused}>
+        <div className="career-marquee-window">
+          <div className="career-marquee-track">
+            {[false, true].map(copy => (
+              <ul key={String(copy)} className="career-marquee-group" aria-hidden={copy || undefined}>
+                {careerCategories.map(category => <li key={category}>{category}</li>)}
+              </ul>
+            ))}
+          </div>
+        </div>
+        <button className="icon-button career-marquee-toggle" type="button"
+          onClick={() => setMarqueePaused(paused => !paused)}
+          aria-label={marqueePaused ? 'Resume career categories' : 'Pause career categories'}>
+          {marqueePaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+        </button>
+      </section>
+
       <section className="opportunities" aria-labelledby="featured-title">
         <div className="page-width">
-          <div className="editorial-heading">
+          <div className="editorial-heading" data-reveal>
             <div><h2 id="featured-title">Featured jobs</h2><p>Sample roles for a first shift or internship.</p></div>
             <Link className="button button--ink-outline" to="/jobs">View all jobs</Link>
           </div>
@@ -94,20 +157,20 @@ export function Home({ saved, onSave }: { saved: string[]; onSave: (id: string) 
 
       <section className="study-stats" aria-labelledby="statistics-title">
         <div className="page-width">
-          <h2 id="statistics-title">Why StudentJob?</h2>
+          <h2 id="statistics-title" data-reveal>Why StudentJob?</h2>
           <dl className="stat-list">
             <div className="stat-row" data-reveal>
-              <dt>678,100</dt>
+              <StatCount value={678100} />
               <dd><p>Higher education students in Kazakhstan at the start of 2025/26</p>
                 <ExternalLink href={sources.enrollment}>Bureau of National Statistics</ExternalLink></dd>
             </div>
             <div className="stat-row" data-reveal>
-              <dt>64%</dt>
+              <StatCount value={64} suffix="%" />
               <dd><p>Of hh.kz respondents already combine study and work or plan to</p>
                 <ExternalLink href={sources.survey}>hh.kz survey, 2025</ExternalLink></dd>
             </div>
             <div className="stat-row" data-reveal>
-              <dt>46%</dt>
+              <StatCount value={46} suffix="%" />
               <dd><p>Of hh.kz respondents chose a flexible schedule as a good fit</p>
                 <ExternalLink href={sources.survey}>hh.kz survey, 2025</ExternalLink></dd>
             </div>
@@ -141,7 +204,7 @@ export function Home({ saved, onSave }: { saved: string[]; onSave: (id: string) 
             <p>StudentJob is an SDU University startup project that helps students explore paid work alongside their studies.</p>
             <ExternalLink href={sources.sdg}>Explore UN Goal 8</ExternalLink>
           </div>
-          <picture className="mission-photo">
+          <picture className="mission-photo" data-reveal>
             <img src={campus} srcSet={`${campusSmall} 660w, ${campus} 1200w`} sizes="(max-width: 760px) calc(100vw - 40px), 550px"
               alt="A group of students in conversation around a study table" width="1200" height="800" loading="lazy" />
           </picture>
