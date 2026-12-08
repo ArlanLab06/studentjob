@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Bookmark, Menu, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Brand, EmptyState, ExternalLink, sources } from './components'
 import { blankProfile, CvPage } from './CvPage'
@@ -86,7 +86,7 @@ export function App() {
         }
       }}>
         <div className="page-width header-inner">
-          <div onClick={() => setMenu(false)}><Brand /></div>
+          <Brand onClick={() => setMenu(false)} />
           <button className="menu-toggle" type="button" aria-expanded={menu} aria-controls="main-navigation"
             aria-label={menu ? 'Close menu' : 'Open menu'} ref={menuButton} onClick={() => setMenu(value => !value)}>
             {menu ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
@@ -94,7 +94,8 @@ export function App() {
           <nav id="main-navigation" aria-label="Main navigation" className={menu ? 'main-navigation is-open' : 'main-navigation'}>
             {navigation.map(item => <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setMenu(false)}>{item.label}</NavLink>)}
           </nav>
-          <Link className="button header-cta" to={isHome ? '/jobs?view=saved' : '/jobs'} onClick={() => setMenu(false)}>
+          <Link className={isHome ? 'header-cta header-cta--saved' : 'header-cta'} to={isHome ? '/jobs?view=saved' : '/jobs'} onClick={() => setMenu(false)}>
+            {isHome && <Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />}
             {isHome ? 'Saved jobs' : 'Find a Job'}
           </Link>
         </div>

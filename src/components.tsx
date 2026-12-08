@@ -19,12 +19,9 @@ const jobIcons = {
   video: MonitorPlay, check: ClipboardCheck,
 }
 
-export function Brand() {
+export function Brand({ onClick }: { onClick: () => void }) {
   return (
-    <Link className="brand" to="/">
-      <img width="40" height="40" src={import.meta.env.BASE_URL + 'mark.svg'} alt="StudentJob logo" />
-      <span aria-hidden="true">Student<span>Job</span></span>
-    </Link>
+    <Link className="brand" to="/" aria-label="StudentJob" onClick={onClick}>Student<span>Job</span></Link>
   )
 }
 
